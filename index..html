@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vaxt Certus — CFDI a Excel</title>
+<style>
+  :root {
+    --paper: #FAFAF6;
+    --paper-deep: #F1EFE6;
+    --ink: #1F2A24;
+    --ink-soft: #4B5850;
+    --emerald: #1B4332;
+    --emerald-deep: #0F2A1E;
+    --amber: #B8863C;
+    --amber-deep: #8F6A2E;
+    --line: #D8DED2;
+    --error: #A4402F;
+    --font-display: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
+    --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    --font-data: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-body);
+    line-height: 1.5;
+  }
+
+  .letterhead {
+    border-bottom: 2px solid var(--emerald);
+    padding: 28px 24px 20px;
+    background: linear-gradient(180deg, var(--paper-deep), var(--paper));
+  }
+
+  .letterhead-inner {
+    max-width: 880px;
+    margin: 0 auto;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .brand {
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    letter-spacing: 0.01em;
+    color: var(--emerald-deep);
+  }
+
+  .brand span { color: var(--amber-deep); }
+
+  .tagline {
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+    font-family: var(--font-data);
+    letter-spacing: 0.02em;
+  }
+
+  main {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 32px 24px 80px;
+  }
+
+  .dropzone {
+    border: 2px dashed var(--line);
+    border-radius: 4px;
+    background: #fff;
+    padding: 40px 24px;
+    text-align: center;
+    transition: border-color 0.15s ease, background 0.15s ease;
+    cursor: pointer;
+  }
+
+  .dropzone.drag {
+    border-color: var(--emerald);
+    background: #F3F7F4;
+  }
+
+  .dropzone h2 {
+    font-family: var(--font-display);
+    font-weight: normal;
+    font-size: 1.25rem;
+    margin: 0 0 6px;
+    color: var(--ink);
+  }
+
+  .dropzone p {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 0.9rem;
+  }
+
+  .dropzone input { display: none; }
+
+  .btn {
+    display: inline-block;
+    margin-top: 16px;
+    padding: 10px 22px;
+    background: var(--emerald);
+    color: #fff;
+    border: none;
+    border-radius: 3px;
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+
+  .btn:hover { background: var(--emerald-deep); }
+  .btn:disabled { background: #B7C2BB; cursor: not-allowed; }
+
+  .btn-amber {
+    background: var(--amber);
+  }
+  .btn-amber:hover { background: var(--amber-deep); }
+
+  .status {
+    margin-top: 20px;
+    font-family: var(--font-data);
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+    display: none;
+  }
+
+  .status.show { display: block; }
+
+  .status .ok { color: var(--emerald-deep); }
+  .status .err { color: var(--error); }
+
+  .seal {
+    display: none;
+    align-items: center;
+    gap: 14px;
+    margin-top: 24px;
+    padding: 16px 20px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: #fff;
+  }
+
+  .seal.show { display: flex; }
+
+  .seal-badge {
+    flex-shrink: 0;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 2px solid var(--amber);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+    font-size: 0.65rem;
+    color: var(--amber-deep);
+    text-align: center;
+    line-height: 1.1;
+    transform: rotate(-8deg) scale(0.6);
+    opacity: 0;
+    animation: stamp 0.35s ease-out 0.1s forwards;
+  }
+
+  @keyframes stamp {
+    to { transform: rotate(-8deg) scale(1); opacity: 1; }
+  }
+
+  .seal-text { font-size: 0.88rem; }
+  .seal-text strong { display: block; font-family: var(--font-display); font-size: 1rem; color: var(--ink); }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 24px;
+    font-size: 0.78rem;
+    background: #fff;
+  }
+
+  caption {
+    text-align: left;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    margin-bottom: 8px;
+    color: var(--ink);
+  }
+
+  th, td {
+    border: 1px solid var(--line);
+    padding: 6px 8px;
+    text-align: left;
+    white-space: nowrap;
+  }
+
+  th {
+    background: var(--paper-deep);
+    font-family: var(--font-body);
+    font-weight: 600;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--ink-soft);
+  }
+
+  td { font-family: var(--font-data); }
+
+  .table-wrap { overflow-x: auto; }
+
+  .note {
+    margin-top: 40px;
+    padding: 14px 16px;
+    background: var(--paper-deep);
+    border-left: 3px solid var(--amber);
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+  }
+
+  .privacy {
+    margin-top: 12px;
+    font-size: 0.78rem;
+    color: var(--ink-soft);
+    font-family: var(--font-data);
+  }
+</style>
+</head>
+<body>
+
+<div class="letterhead">
+  <div class="letterhead-inner">
+    <div class="brand">Vaxt <span>Certus</span></div>
+    <div class="tagline">CFDI a Excel — carga masiva, 100% en tu navegador</div>
+  </div>
+</div>
+
+<main>
+  <div class="dropzone" id="dropzone">
+    <h2>Arrastra tus XML aquí</h2>
+    <p>o toca para seleccionar uno o varios archivos CFDI (.xml)</p>
+    <input type="file" id="fileInput" multiple accept=".xml,text/xml">
+    <div><button class="btn" id="selectBtn" type="button">Seleccionar archivos</button></div>
+  </div>
+
+  <div class="status" id="status"></div>
+
+  <div class="seal" id="seal">
+    <div class="seal-badge">SELLADO<br>OK</div>
+    <div class="seal-text">
+      <strong id="sealCount">0 CFDI procesados</strong>
+      Listo para exportar a Excel.
+    </div>
+  </div>
+
+  <div style="margin-top:16px;">
+    <button class="btn btn-amber" id="downloadBtn" disabled type="button">Descargar Excel (.xlsx)</button>
+  </div>
+
+  <div class="table-wrap" id="previewWrap" style="display:none;">
+    <table>
+      <caption>Vista previa — Totales (primeras filas)</caption>
+      <thead id="previewHead"></thead>
+      <tbody id="previewBody"></tbody>
+    </table>
+  </div>
+
+  <div class="note">
+    Reporte base del MVP: pestaña <strong>Totales</strong> (una fila por CFDI: identificación, emisor/receptor, forma y método de pago, subtotal, IVA, ISR/IVA retenido, total) y pestaña <strong>Conceptos</strong> (una fila por línea de producto/servicio, relacionada por UUID). El estatus vigente/cancelado no se incluye aún — requiere consultar al SAT, fuera de este prototipo.
+  </div>
+  <div class="privacy">Ningún archivo sale de este navegador. El parseo y la generación del Excel ocurren localmente.</div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+(function () {
+  const dropzone = document.getElementById('dropzone');
+  const fileInput = document.getElementById('fileInput');
+  const selectBtn = document.getElementById('selectBtn');
+  const statusEl = document.getElementById('status');
+  const seal = document.getElementById('seal');
+  const sealCount = document.getElementById('sealCount');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const previewWrap = document.getElementById('previewWrap');
+  const previewHead = document.getElementById('previewHead');
+  const previewBody = document.getElementById('previewBody');
+
+  let totalRows = [];
+  let conceptRows = [];
+
+  selectBtn.addEventListener('click', () => fileInput.click());
+  dropzone.addEventListener('click', (e) => { if (e.target === dropzone) fileInput.click(); });
+
+  ['dragenter', 'dragover'].forEach(evt =>
+    dropzone.addEventListener(evt, (e) => { e.preventDefault(); dropzone.classList.add('drag'); })
+  );
+  ['dragleave', 'drop'].forEach(evt =>
+    dropzone.addEventListener(evt, (e) => { e.preventDefault(); dropzone.classList.remove('drag'); })
+  );
+  dropzone.addEventListener('drop', (e) => {
+    const files = Array.from(e.dataTransfer.files).filter(f => f.name.toLowerCase().endsWith('.xml'));
+    if (files.length) handleFiles(files);
+  });
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files.length) handleFiles(Array.from(fileInput.files));
+  });
+
+  function getChild(parent, localName) {
+    if (!parent) return null;
+    return Array.from(parent.children).find(el => el.localName === localName);
+  }
+  function getChildren(parent, localName) {
+    if (!parent) return [];
+    return Array.from(parent.children).filter(el => el.localName === localName);
+  }
+  function getAll(doc, localName) {
+    return Array.from(doc.getElementsByTagName('*')).filter(el => el.localName === localName);
+  }
+  function num(v) { const n = parseFloat(v); return isNaN(n) ? 0 : n; }
+
+  function parseCFDI(xmlText, fileName) {
+    const doc = new DOMParser().parseFromString(xmlText, 'text/xml');
+    if (doc.querySelector('parsererror')) throw new Error('XML mal formado');
+
+    const comp = doc.documentElement;
+    if (comp.localName !== 'Comprobante') throw new Error('No es un CFDI (nodo raíz distinto)');
+
+    const version = comp.getAttribute('Version') || comp.getAttribute('version') || '';
+    if (!version.startsWith('3.3') && !version.startsWith('4.')) {
+      throw new Error(`Versión CFDI ${version || 'desconocida'} no soportada (solo 3.3 y 4.0)`);
+    }
+
+    const g = (name) => comp.getAttribute(name) || '';
+    const emisor = getChild(comp, 'Emisor');
+    const receptor = getChild(comp, 'Receptor');
+
+    let uuid = '';
+    const timbre = getAll(doc, 'TimbreFiscalDigital')[0];
+    if (timbre) uuid = timbre.getAttribute('UUID') || '';
+
+    const impuestosNode = getChild(comp, 'Impuestos');
+    let ivaTrasladado = 0, ieps = 0, ivaRetenido = 0, isrRetenido = 0;
+    if (impuestosNode) {
+      const traslados = getChild(impuestosNode, 'Traslados');
+      getChildren(traslados, 'Traslado').forEach(t => {
+        const imp = t.getAttribute('Impuesto');
+        const importe = num(t.getAttribute('Importe'));
+        if (imp === '002') ivaTrasladado += importe;
+        if (imp === '003') ieps += importe;
+      });
+      const retenciones = getChild(impuestosNode, 'Retenciones');
+      getChildren(retenciones, 'Retencion').forEach(r => {
+        const imp = r.getAttribute('Impuesto');
+        const importe = num(r.getAttribute('Importe'));
+        if (imp === '002') ivaRetenido += importe;
+        if (imp === '001') isrRetenido += importe;
+      });
+    }
+
+    const totalRow = {
+      UUID: uuid,
+      Serie: g('Serie'), Folio: g('Folio'), Fecha: g('Fecha'),
+      Tipo: g('TipoDeComprobante'), Version: g('Version'),
+      'RFC Emisor': emisor ? emisor.getAttribute('Rfc') || '' : '',
+      'Nombre Emisor': emisor ? emisor.getAttribute('Nombre') || '' : '',
+      'RFC Receptor': receptor ? receptor.getAttribute('Rfc') || '' : '',
+      'Nombre Receptor': receptor ? receptor.getAttribute('Nombre') || '' : '',
+      'Uso CFDI': receptor ? receptor.getAttribute('UsoCFDI') || '' : '',
+      'Forma de Pago': g('FormaPago'), 'Metodo de Pago': g('MetodoPago'),
+      Moneda: g('Moneda'),
+      Subtotal: num(g('SubTotal')), Descuento: num(g('Descuento')),
+      'IVA Trasladado': ivaTrasladado, IEPS: ieps,
+      'ISR Retenido': isrRetenido, 'IVA Retenido': ivaRetenido,
+      Total: num(g('Total')), Archivo: fileName
+    };
+
+    const rows = [];
+    const conceptosNode = getChild(comp, 'Conceptos');
+    getChildren(conceptosNode, 'Concepto').forEach(c => {
+      rows.push({
+        UUID: uuid,
+        'Clave ProdServ': c.getAttribute('ClaveProdServ') || '',
+        Descripcion: c.getAttribute('Descripcion') || '',
+        Cantidad: num(c.getAttribute('Cantidad')),
+        Unidad: c.getAttribute('Unidad') || '',
+        'Valor Unitario': num(c.getAttribute('ValorUnitario')),
+        Importe: num(c.getAttribute('Importe')),
+        Archivo: fileName
+      });
+    });
+
+    return { totalRow, rows };
+  }
+
+  async function handleFiles(files) {
+    statusEl.classList.add('show');
+    statusEl.textContent = `Procesando ${files.length} archivo(s)...`;
+    totalRows = [];
+    conceptRows = [];
+    let errors = [];
+
+    for (const file of files) {
+      try {
+        const text = await file.text();
+        const { totalRow, rows } = parseCFDI(text, file.name);
+        totalRows.push(totalRow);
+        conceptRows.push(...rows);
+      } catch (e) {
+        errors.push(`${file.name}: ${e.message}`);
+      }
+    }
+
+    let msg = `<span class="ok">${totalRows.length} CFDI procesados correctamente.</span>`;
+    if (errors.length) {
+      msg += `<br><span class="err">${errors.length} con error:</span><br>` +
+        errors.map(e => `<span class="err">&middot; ${e}</span>`).join('<br>');
+    }
+    statusEl.innerHTML = msg;
+
+    if (totalRows.length) {
+      seal.classList.add('show');
+      sealCount.textContent = `${totalRows.length} CFDI procesados`;
+      downloadBtn.disabled = false;
+      renderPreview();
+    } else {
+      seal.classList.remove('show');
+      downloadBtn.disabled = true;
+      previewWrap.style.display = 'none';
+    }
+  }
+
+  function renderPreview() {
+    const cols = Object.keys(totalRows[0]);
+    previewHead.innerHTML = '<tr>' + cols.map(c => `<th>${c}</th>`).join('') + '</tr>';
+    previewBody.innerHTML = totalRows.slice(0, 8).map(row =>
+      '<tr>' + cols.map(c => `<td>${row[c]}</td>`).join('') + '</tr>'
+    ).join('');
+    previewWrap.style.display = 'block';
+  }
+
+  downloadBtn.addEventListener('click', () => {
+    const wb = XLSX.utils.book_new();
+    const wsTotales = XLSX.utils.json_to_sheet(totalRows);
+    const wsConceptos = XLSX.utils.json_to_sheet(conceptRows);
+    XLSX.utils.book_append_sheet(wb, wsTotales, 'Totales');
+    XLSX.utils.book_append_sheet(wb, wsConceptos, 'Conceptos');
+    XLSX.writeFile(wb, `vaxt_certus_${new Date().toISOString().slice(0,10)}.xlsx`);
+  });
+})();
+</script>
+
+</body>
+</html>
